@@ -19,28 +19,33 @@ from music_score_editor.pdf.swap import swap_pages
 from music_score_editor.pdf.label import label_pdfs
 
 app = typer.Typer()
+pdf_app = typer.Typer()
+booklet_app = typer.Typer()
+files_app = typer.Typer()
+folders_app = typer.Typer()
 
-@app.command()
+
+@pdf_app.command()
 def split(
     file: Path,
     n: int = typer.Option(1, "--n", "-n", help="1つの出力PDFに含めるページ数")
 ):
     split_by_n(file, n)
 
-@app.command()
+@pdf_app.command()
 def merge(
     files: list[Path]
 ):
     merge_pdfs(files)
     
-@app.command()
+@folders_app.command("create")
 def make(
     base_name: Path = typer.Option("music_scores", "--name", "-n", help="ディレクトリ名"),
     subdir_names: list[Path] = typer.Option([""], "--subdir", "-s", help="最下層のディレクトリ名")
 ):
     make_dir(base_name, subdir_names)
 
-@app.command()
+@files_app.command()
 def distribute(
     source: Path,
     destinations: list[Path]
@@ -48,14 +53,21 @@ def distribute(
     for d in destinations:
         distribute_file(source, d)
         
-@app.command()
+@files_app.command()
 def collect(
     source: Path,
-    destination: Path = typer.Option("outputs", "--destination", "-d", help="収集したファイルのパス")
+    destination: Path = typer.Option(
+        "outputs",
+        "--output",
+        "-o",
+        "--destination",
+        "-d",
+        help="収集したファイルのパス",
+    )
 ):
     collect_pdfs(source, destination)
 
-@app.command()
+@files_app.command()
 def rename(
     directory: Path,
     filename: str,
@@ -64,12 +76,14 @@ def rename(
     renamed = rename_pdfs(directory, filename)
     typer.echo(f"Renamed {len(renamed)} PDF file(s).")
 
-@app.command()
+@pdf_app.command("convert-size")
 def resize(
     source: Path,
     size: str,
     destination: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--destination",
         "-d",
         help="出力先ファイル"
@@ -91,13 +105,15 @@ def resize(
     else:
         raise typer.BadParameter("size は 'a3' または 'a4' を指定してください。")
     
-@app.command()
+@pdf_app.command()
 def extract(
     input_pdf: Path, 
     start_page: int, 
     end_page: int, 
     output_pdf: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--name",
         "-n", 
         help="出力先ファイル"
@@ -107,12 +123,14 @@ def extract(
         output_pdf = input_pdf.with_name(f"{input_pdf.stem}_extracted.pdf")
     extract_pages(input_pdf, start_page, end_page, output_pdf)
 
-@app.command()
+@pdf_app.command()
 def remove(
     input_pdf: Path, 
     pages_to_remove: list[int],
     output_pdf: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--name",
         "-n", 
         help="出力先ファイル"
@@ -122,11 +140,13 @@ def remove(
         output_pdf = input_pdf.with_name(f"{input_pdf.stem}_removed.pdf")
     remove_pages(input_pdf, pages_to_remove, output_pdf)
 
-@app.command()
+@booklet_app.command("impose")
 def booklet(
     source: Path,
     destination: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--destination",
         "-d",
         help="出力先ファイル"
@@ -134,11 +154,13 @@ def booklet(
 ):
     impose_booklet(source, destination)
     
-@app.command()
+@booklet_app.command("split")
 def unbooklet(
     source: Path,
     destination: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--destination",
         "-d",
         help="出力先ファイル"
@@ -146,12 +168,14 @@ def unbooklet(
 ):
     booklet_a3_to_a4(source, destination)
     
-@app.command()
+@pdf_app.command("fix-size")
 def fixsize(
     source: Path,
     paper_size: str,
     destination: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--destination",
         "-d",
         help="出力先ファイル"
@@ -159,12 +183,14 @@ def fixsize(
 ):
     crop_to_paper(source, destination, paper_size)
     
-@app.command()
+@pdf_app.command()
 def rotate(
     source: Path,
     angle: int,
     destination: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--destination",
         "-d",
         help="出力先ファイル"
@@ -172,12 +198,14 @@ def rotate(
 ):
     rotate_pdf(source, angle, destination)
 
-@app.command()
+@pdf_app.command()
 def swap(
     source: Path,
     pages: list[int] = typer.Argument(..., help="入れ替えるページ番号（1始まり、2つずつ組）"),
     destination: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--destination",
         "-d",
         help="出力先ファイルまたはディレクトリ"
@@ -186,7 +214,7 @@ def swap(
     """指定したページ同士を入れ替える。ディレクトリを指定すると含まれるPDFすべてに適用する。"""
     swap_pages(source, pages, destination)
 
-@app.command()
+@files_app.command()
 def label(
     source: Path,
     title: Optional[str] = typer.Option(
@@ -197,6 +225,8 @@ def label(
     ),
     destination: Optional[Path] = typer.Option(
         None,
+        "--output",
+        "-o",
         "--destination",
         "-d",
         help="出力先ディレクトリ。省略時は元の場所でリネームする",
@@ -209,6 +239,34 @@ def label(
 ):
     """スキャン譜のヘッダーから曲名と楽器を推定し、<曲名>_<略称>.pdf にリネームする。"""
     label_pdfs(source, title=title, destination=destination, dry_run=dry_run)
+
+
+pdf_app.add_typer(booklet_app, name="booklet")
+app.add_typer(pdf_app, name="pdf")
+app.add_typer(files_app, name="files")
+app.add_typer(folders_app, name="folders")
+
+# Keep the previous flat command names available without advertising them as the
+# preferred interface in the top-level help.
+for legacy_name, command in (
+    ("split", split),
+    ("merge", merge),
+    ("make", make),
+    ("distribute", distribute),
+    ("collect", collect),
+    ("rename", rename),
+    ("resize", resize),
+    ("extract", extract),
+    ("remove", remove),
+    ("booklet", booklet),
+    ("unbooklet", unbooklet),
+    ("fixsize", fixsize),
+    ("rotate", rotate),
+    ("swap", swap),
+    ("label", label),
+):
+    app.command(name=legacy_name, hidden=True)(command)
+
 
 if __name__ == "__main__":
     app()

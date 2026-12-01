@@ -26,6 +26,21 @@ def test_bass_clarinet_is_not_plain_clarinet():
     assert detect_instrument("Bass Clarinet") == "BCl"
 
 
+def test_part_number_is_associated_with_its_instrument():
+    assert detect_instrument("2nd Trumpet") == "Tp2"
+    assert detect_instrument("Flute\nPart 1") == "Fl1"
+    assert detect_instrument("第一クラリネット") == "Cl1"
+    assert detect_instrument("lst Trumpet") == "Tp1"
+
+
+def test_unrelated_numbers_do_not_become_part_numbers():
+    assert detect_instrument("Concert No. 3\nFlute") == "Fl"
+
+
+def test_instrument_and_part_are_selected_from_the_same_header_line():
+    assert detect_instrument("Flute 1\nTrumpet 2") == "Fl1"
+
+
 def test_filename_matches_distribute_pattern():
     filename = build_score_filename("星条旗", "Fl1")
     assert filename == "星条旗_Fl1.pdf"
