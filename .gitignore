@@ -3,6 +3,7 @@ output/
 pdf_files/
 *.pdf
 *.zip
+.DS_Store
 
 # Python bytecode and caches
 __pycache__/

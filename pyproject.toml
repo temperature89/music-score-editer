@@ -13,8 +13,9 @@ dependencies = [
     "pytesseract",
 ]
 
-# [project.scripts]
-# msc = "music_score_editor.main:app"
+[project.optional-dependencies]
+dev = ["pytest"]
+
 [project.scripts]
 msc = "music_score_editor.cli:app"
 
@@ -23,3 +24,7 @@ package-dir = {"" = "src"}
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

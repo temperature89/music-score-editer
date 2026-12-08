@@ -1,10 +1,5 @@
-from pathlib import Path
-import sys
-
 import pytest
 from pypdf import PdfReader, PdfWriter, PageObject
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from music_score_editor.pdf.combine_a4_to_a3 import combine_a4_to_a3
 from music_score_editor.pdf.fix_a4_to_a3 import crop_to_paper

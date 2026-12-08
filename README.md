@@ -26,6 +26,40 @@ msc --help
 
 `--help` の使い方・引数・オプションの説明は日本語で表示されます。ヘルプは各コマンドでも確認できます（例: `msc pdf rotate --help`）。
 
+## プロジェクト構成
+
+Pythonの標準的な `src` レイアウトを採用しています。
+
+```text
+.
+├── pyproject.toml
+├── README.md
+├── src/
+│   └── music_score_editor/
+│       ├── __main__.py
+│       ├── cli.py
+│       ├── file/
+│       └── pdf/
+└── tests/
+```
+
+アプリケーション本体は `src/music_score_editor/`、自動テストは `tests/` に配置します。`pyproject.toml` がパッケージ、CLIエントリーポイント、テスト設定を管理します。
+
+## 開発
+
+開発用依存関係を含めてインストールし、テストを実行します。
+
+```bash
+python -m pip install -e ".[dev]"
+python -m pytest
+```
+
+CLIはインストール後に `msc` で実行できます。Pythonモジュールとして起動する場合は次のとおりです。
+
+```bash
+python -m music_score_editor --help
+```
+
 ## コマンド
 
 ### PDF操作
