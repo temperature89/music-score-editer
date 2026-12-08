@@ -18,11 +18,6 @@ from music_score_editor.pdf.split_booklet import booklet_a3_to_a4
 from music_score_editor.pdf.fix_a4_to_a3 import crop_to_paper
 from music_score_editor.pdf.rotate import rotate_pdf
 from music_score_editor.pdf.swap import swap_pages
-from music_score_editor.pdf.label import (
-    OpenAIError,
-    label_pdfs,
-    read_instrument_with_openai,
-)
 
 
 rich_utils.ARGUMENTS_PANEL_TITLE = "引数"
@@ -304,50 +299,6 @@ def swap(
     """指定したページ同士を入れ替える。ディレクトリを指定すると含まれるPDFすべてに適用する。"""
     swap_pages(source, pages, destination)
 
-@files_app.command(
-    help="楽譜のヘッダーから楽器名を判定し、ファイル名を付けます。"
-)
-def label(
-    source: Path = typer.Argument(..., metavar="入力PDFまたはフォルダ"),
-    title: Optional[str] = typer.Option(
-        None,
-        "--title",
-        "-t",
-        metavar="曲名",
-        help="曲名。省略時はPDFヘッダーから推定する",
-    ),
-    destination: Optional[Path] = typer.Option(
-        None,
-        "--output",
-        "-o",
-        "--destination",
-        "-d",
-        metavar="出力先",
-        help="出力先ディレクトリ。省略時は元の場所でリネームする",
-    ),
-    dry_run: bool = typer.Option(
-        False,
-        "--dry-run",
-        help="リネームせず、推定ファイル名だけ表示する",
-    ),
-    ai_instrument: bool = typer.Option(
-        False,
-        "--ai-instrument",
-        help="OpenAI APIで楽器とパート番号を判定する",
-    ),
-):
-    try:
-        label_pdfs(
-            source,
-            title=title,
-            destination=destination,
-            dry_run=dry_run,
-            instrument_reader=read_instrument_with_openai if ai_instrument else None,
-        )
-    except OpenAIError as exc:
-        raise typer.BadParameter(str(exc)) from exc
-
-
 pdf_app.add_typer(booklet_app, name="booklet")
 app.add_typer(pdf_app, name="pdf")
 app.add_typer(files_app, name="files")
@@ -370,7 +321,6 @@ for legacy_name, command in (
     ("fixsize", fixsize),
     ("rotate", rotate),
     ("swap", swap),
-    ("label", label),
 ):
     app.command(name=legacy_name, hidden=True)(command)
 
