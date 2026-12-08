@@ -26,7 +26,6 @@ runner = CliRunner()
         ["files", "distribute"],
         ["files", "collect"],
         ["files", "rename"],
-        ["files", "label"],
         ["folders", "create"],
     ],
 )
@@ -78,7 +77,6 @@ def test_leaf_command_usage_and_argument_help_are_japanese():
         "fixsize",
         "rotate",
         "swap",
-        "label",
     ],
 )
 def test_legacy_command_names_remain_available(command):
@@ -91,7 +89,6 @@ def test_legacy_command_names_remain_available(command):
     "command",
     [
         ["files", "collect"],
-        ["files", "label"],
         ["pdf", "convert-size"],
         ["pdf", "extract"],
         ["pdf", "remove"],
@@ -127,14 +124,7 @@ def test_rotate_accepts_output_option(monkeypatch, output_option):
     assert calls["destination"] == Path("output.pdf")
 
 
-def test_label_can_select_openai_instrument_reader(monkeypatch):
-    calls = {}
-    monkeypatch.setattr(cli, "label_pdfs", lambda *args, **kwargs: calls.update(kwargs))
+def test_label_command_is_disabled():
+    result = runner.invoke(app, ["files", "label", "--help"])
 
-    result = runner.invoke(
-        app,
-        ["files", "label", "scores", "--ai-instrument", "--dry-run"],
-    )
-
-    assert result.exit_code == 0
-    assert calls["instrument_reader"] is cli.read_instrument_with_openai
+    assert result.exit_code == 2
