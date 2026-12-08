@@ -36,6 +36,31 @@ def test_new_command_names_are_available(command):
     assert result.exit_code == 0
 
 
+def test_help_uses_japanese_labels_and_usage():
+    result = runner.invoke(app, ["--help"])
+
+    assert result.exit_code == 0
+    assert "使い方:" in result.output
+    assert "オプション" in result.output
+    assert "コマンド" in result.output
+    assert "現在のシェル用の補完機能" in result.output
+    assert "Show this message and exit." not in result.output
+    assert "Install completion for the current shell." not in result.output
+
+
+def test_leaf_command_usage_and_argument_help_are_japanese():
+    result = runner.invoke(app, ["pdf", "extract", "--help"])
+
+    assert result.exit_code == 0
+    assert "使い方:" in result.output
+    assert "[オプション]" in result.output
+    assert "入力PDF" in result.output
+    assert "開始ページ" in result.output
+    assert "終了ページ" in result.output
+    assert "Options" not in result.output
+    assert "Arguments" not in result.output
+
+
 @pytest.mark.parametrize(
     "command",
     [
@@ -100,3 +125,16 @@ def test_rotate_accepts_output_option(monkeypatch, output_option):
 
     assert result.exit_code == 0
     assert calls["destination"] == Path("output.pdf")
+
+
+def test_label_can_select_openai_instrument_reader(monkeypatch):
+    calls = {}
+    monkeypatch.setattr(cli, "label_pdfs", lambda *args, **kwargs: calls.update(kwargs))
+
+    result = runner.invoke(
+        app,
+        ["files", "label", "scores", "--ai-instrument", "--dry-run"],
+    )
+
+    assert result.exit_code == 0
+    assert calls["instrument_reader"] is cli.read_instrument_with_openai

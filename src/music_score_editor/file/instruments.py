@@ -46,6 +46,8 @@ _INSTRUMENT_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("Gt", re.compile(r"guitars?|ギター|\bgt\b", re.I)),
 ]
 
+INSTRUMENT_ABBREVIATIONS = frozenset(abbr for abbr, _ in _INSTRUMENT_PATTERNS)
+
 _PART_NUMBER = [
     (re.compile(r"\b1st\b|first|第\s*1|第一|\bi\b", re.I), "1"),
     (re.compile(r"\b2nd\b|second|第\s*2|第二|\bii\b", re.I), "2"),
