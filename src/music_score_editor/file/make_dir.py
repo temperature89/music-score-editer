@@ -11,7 +11,7 @@ def make_dir(base_name: str, subdir_names: list[str]):
         "Bass",
         "Perc",
         "Pf_Gt_Harp_etc",
-        "スコア",
+        "Score",
     ]
 
     base = Path(base_name)

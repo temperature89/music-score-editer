@@ -1,170 +1,193 @@
 # music-score-editor
 
-PDF楽譜を編集するためのCLIツールです。
+PDF楽譜の分割・結合・ページ編集と、楽譜ファイルの整理を行うコマンドラインツールです。コマンドは `msc` で実行します。
 
 ## インストール
 
-```bash
-pip install -e .
-```
-
-## 前提ライブラリ
+Pythonの仮想環境を使う場合:
 
 ```bash
-pip install pypdf PyPDF2 pypdfium2 pillow pytesseract
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+python -m pip install -e .
 ```
 
-スキャン譜の楽器名推定（`msc label`）には、別途 Tesseract OCR が必要です。
+インストール済みのバージョンを更新する場合は、リポジトリのルートで実行します。
+
+```bash
+python -m pip install -e .
+```
+
+インストールを確認します。
+
+```bash
+msc --help
+```
+
+`--help` の使い方・引数・オプションの説明は日本語で表示されます。ヘルプは各コマンドでも確認できます（例: `msc pdf rotate --help`）。
+
+## `files label` の準備
+
+`files label` はPDFの1ページ目から曲名と楽器名を読み取り、`曲名_楽器略称.pdf` の形式で名前を付けます。通常の楽器判定はPDFのテキスト層とTesseract OCRを使います。
+
+### Tesseract OCR
+
+曲名を自動推定する場合、Tesseract本体が必要です。macOSではHomebrewからインストールできます。
 
 ```bash
 brew install tesseract tesseract-lang
+tesseract --version
 ```
 
-## コマンド一覧
+### OpenAIによる楽器判定（任意）
 
-### split
+`--ai-instrument` を付けると、1ページ目上部の画像をOpenAI APIへ送信して楽器名とパート番号を判定します。AIの確信度が低い場合は、そのPDFをリネームせずスキップします。既定のモデルは `gpt-4.1-mini` です。変更する場合は `MSC_OPENAI_MODEL` 環境変数でモデル名を指定します。
 
-PDFを指定したページ数ごとに分割します。
+APIキーを環境変数に設定します。下記の値は説明用の例なので、実際に発行したキーに置き換えてください。
 
 ```bash
-msc split <file> --n <1つの出力PDFに含めるページ数>
+export OPENAI_API_KEY="実際のAPIキー"
 ```
 
-**例:**
-```bash
-msc split input.pdf --n 2
-```
+キーはチャットやソースコードに貼らず、リポジトリにも保存しないでください。シェルを終了すると環境変数の設定は通常引き継がれないため、必要に応じて再設定します。
 
-### merge
+**注意:** `--ai-instrument` は楽譜画像をOpenAIに送信します。著作権や所属組織のデータ取扱規則を確認してから使用してください。曲名の自動推定には引き続きTesseract OCRが必要です。`--title` で曲名を指定した場合、AI判定モードでは曲名OCRをスキップできます。
 
-複数のPDFファイルを1つのPDFに結合します。
+## コマンド
 
-```bash
-msc merge <file1> <file2> ...
-```
+### PDF操作
 
-**例:**
-```bash
-msc merge file1.pdf file2.pdf file3.pdf
-```
+#### 分割
 
-### make
-
-楽譜用のフォルダ構造を作成します。
+PDFを指定したページ数ごとに分割します。出力先はカレントディレクトリの `outputs/` です。
 
 ```bash
-msc make --name <ディレクトリ名> --subdir <最下層のディレクトリ名>
+msc pdf split 楽譜.pdf --n 2
 ```
 
-**例:**
-```bash
-msc make --name "定期演奏会" --subdir "01_Picc" "02_Cl" "03_Sax"
-```
+#### 結合
 
-### distribute
-
-ファイルを複数のディレクトリにコピーします。
+複数のPDFを引数の順に結合します。
 
 ```bash
-msc distribute <source> --destinations <destination1> <destination2> ...
+msc pdf merge 前半.pdf 後半.pdf
 ```
 
-**例:**
-```bash
-msc distribute score.pdf --destinations dir1 dir2 dir3
-```
+#### A3・A4変換
 
-### collect
-
-指定フォルダ内のPDFを収集して1つのフォルダにまとめます。
+`a3` はA4ページを左右に並べてA3にし、`a4` はA3ページを左右に分けてA4にします。出力先を省略すると入力ファイル名をもとに自動設定されます。
 
 ```bash
-msc collect <source> --destination <出力先>
+msc pdf convert-size 楽譜.pdf a3 -o 楽譜_A3.pdf
+msc pdf convert-size 楽譜_A3.pdf a4 -o 分割/
 ```
 
-**例:**
-```bash
-msc collect 定期演奏会 --destination outputs
-```
+#### ページ抽出・削除
 
-### resize
-
-PDFのサイズを変更します（A3 ↔ A4）。
+抽出するページ範囲の開始・終了ページと、削除するページ番号は1始まりです。削除ページは複数指定できます。
 
 ```bash
-msc resize <source> <a3|a4> --destination <出力先>
+msc pdf extract 楽譜.pdf 1 10 -o 抜粋.pdf
+msc pdf remove 楽譜.pdf 2 5 7 -o ページ削除済み.pdf
 ```
 
-**例:**
-```bash
-# A4 PDFをA3サイズに結合
-msc resize input.pdf a3 --destination output.pdf
+#### 回転
 
-# A3 PDFをA4サイズに分割
-msc resize input.pdf a4 --destination output.pdf
-```
-
-### extract
-
-PDFから指定した範囲のページを抽出します。
+全ページを90度、180度、または270度回転します。
 
 ```bash
-msc extract <input_pdf> <start_page> <end_page> --name <出力先>
+msc pdf rotate 楽譜.pdf 90 -o 回転済み.pdf
 ```
 
-**例:**
-```bash
-msc extract input.pdf 1 10 --name extracted.pdf
-```
+#### ページの入れ替え
 
-### remove
-
-PDFから指定したページを削除します。
+1始まりのページ番号を2つずつ組にして交換します。入力にフォルダを指定すると、その直下にあるPDFに適用します。
 
 ```bash
-msc remove <input_pdf> <pages_to_remove> --name <出力先>
+# 1ページ目と3ページ目を交換
+msc pdf swap 楽譜.pdf 1 3 -o 入れ替え済み.pdf
+
+# 1と3、2と4を交換
+msc pdf swap 楽譜.pdf 1 3 2 4 -o 入れ替え済み.pdf
+
+# フォルダ内のPDFに適用し、出力先フォルダへ保存
+msc pdf swap scores 1 3 -o swapped
 ```
 
-**例:**
-```bash
-msc remove input.pdf 1 3 5 --name output.pdf
-```
+#### 用紙サイズに合わせる
 
-### swap
-
-指定したページ同士を入れ替えます。ページ番号は1始まりで、2つずつ組にして順に交換します。
-ディレクトリを指定した場合は、その直下のPDFすべてに同じ入れ替えを適用します。
-
-```bash
-msc swap <source> <page_a> <page_b> [<page_c> <page_d> ...] --destination <出力先>
-```
-
-**例:**
-```bash
-# 1ページ目と3ページ目を入れ替える
-msc swap input.pdf 1 3 --destination output.pdf
-
-# 1↔3 のあと 2↔4 を入れ替える
-msc swap input.pdf 1 3 2 4
-
-# ディレクトリ内の全PDFに同じ入れ替えを適用する
-msc swap scores 2 3 --destination swapped
-```
-
-### label
-
-スキャン譜の1ページ目ヘッダーをOCRし、`<曲名>_<楽器略称>.pdf` にリネームします。
-略称は `distribute` と同じ体系です（`Fl`, `Tp`, `Cl`, `ASax` など）。曲名に `_` は使いません。
+PDFを指定した用紙サイズに合わせます。入力にフォルダを指定すると、その直下にあるPDFを処理します。
 
 ```bash
-msc label <source> --title <曲名> --destination <出力先> --dry-run
+msc pdf fix-size 楽譜.pdf A4 -o output.pdf
+msc pdf fix-size scores A3 -o fixed/
 ```
 
-**例:**
+#### 冊子用の面付け・分割
+
+`impose` はA4のページをA3両面・中綴じ用に面付けします。ページ数が4の倍数でない場合、空白ページを追加します。`split` は面付けされたPDFを通常のA4ページ順に戻します。
+
 ```bash
-# 推定結果だけ確認する
-msc label scores --title 星条旗 --dry-run
-
-# 同じ曲のパート譜を 星条旗_Fl.pdf などにリネームする
-msc label scores --title 星条旗
+msc pdf booklet impose 楽譜.pdf -o 冊子印刷用.pdf
+msc pdf booklet split 冊子印刷用.pdf -o ページ順.pdf
 ```
+
+### ファイル整理
+
+#### 楽器フォルダへの振り分け
+
+入力フォルダからPDFを再帰的に探し、指定した各出力先へ振り分けてコピーします。
+
+```bash
+msc files distribute scores 配布先1 配布先2
+```
+
+#### PDFの収集
+
+入力フォルダからPDFを集めます。出力先を省略すると `outputs/` が使われます。
+
+```bash
+msc files collect 定期演奏会 -o outputs
+```
+
+#### PDFの連番リネーム
+
+指定したフォルダ内のPDFを `<名前>_<連番>.pdf` の形式に変更します。
+
+```bash
+msc files rename scores 楽譜
+```
+
+#### ヘッダーから楽器名を判定してリネーム
+
+フォルダまたはPDFを指定します。最初は `--dry-run` で提案される名前を確認してください。`--title` で曲名を固定すると、フォルダ内の各PDFについて楽器名・パート番号を判定します。`--ai-instrument` を追加すると楽器判定にOpenAIを使います。
+
+```bash
+# 曲名もOCRで推定し、変更案だけを表示
+msc files label scores --dry-run
+
+# 曲名を指定し、通常のテキスト/OCR判定で変更案を確認
+msc files label scores --title "星条旗" --dry-run
+
+# OpenAIで楽器・パートを判定。曲名を指定すれば曲名OCRは不要
+msc files label scores --ai-instrument --title "星条旗" --dry-run
+
+# 内容を確認した後に実際にリネーム
+msc files label scores --ai-instrument --title "星条旗"
+```
+
+出力先フォルダを指定する場合は `-o` を使います。省略すると元の場所でリネームします。曲名は `<曲名>_<楽器略称>.pdf` の形式になります（例: `星条旗_Fl1.pdf`）。
+
+### フォルダ作成
+
+楽譜用の標準的なフォルダ構成を作成します。必要に応じて、各楽器フォルダの中に作るサブフォルダを指定できます。
+
+```bash
+msc folders create --name "定期演奏会" --subdir "1st" --subdir "2nd"
+```
+
+## オプションについて
+
+PDFの出力先は `-o` または `--output` で指定できます。従来のコマンドとの互換性のため、一部のコマンドでは `--destination` や `--name` も利用できます。詳細は各コマンドの `--help` を参照してください。
+
+以前のフラットなコマンド名（例: `msc split`、`msc label`）も互換性のため残しています。新しい使い方は `pdf`、`files`、`folders` のグループコマンドを利用してください。
